@@ -1,0 +1,8 @@
+__pycache__/
+.ipynb_checkpoints/
+
+# data and model files stay local
+data/*
+!data/.gitkeep
+models/*
+!models/.gitkeep
