@@ -4,14 +4,15 @@
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-ML-F7931E?logo=scikitlearn&logoColor=white)
 ![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-150458?logo=pandas&logoColor=white)
 ![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-F37626?logo=jupyter&logoColor=white)
+![Status](https://img.shields.io/badge/Status-In%20Progress-yellow)
 
-A regression project that estimates the **price of a used car** from Quikr listing features. The project walks through a complete machine-learning workflow: data quality checks, cleaning, outlier handling, preprocessing with a scikit-learn pipeline, model comparison, cross-validation and model export.
+A regression project that estimates the **price of a used car** from Quikr listing features. It follows a complete machine-learning workflow: data quality checks, cleaning, outlier handling, preprocessing with a scikit-learn pipeline, model comparison and evaluation.
 
-> 🛠️ Built step by step, one small improvement per day.
+> 🛠️ Built step by step, with one small improvement per day.
 
 ## 📊 Dataset
 
-Used-car listings scraped from Quikr: **892 raw rows, 6 columns**. After cleaning, **815 rows** remain.
+Used-car listings from Quikr: **892 raw rows, 6 columns**. After cleaning, **815 rows** remain.
 
 | Column | Description |
 |---|---|
@@ -20,21 +21,15 @@ Used-car listings scraped from Quikr: **892 raw rows, 6 columns**. After cleanin
 | `year` | Year of manufacture |
 | `kms_driven` | Distance driven in kilometres |
 | `fuel_type` | Petrol, Diesel or LPG |
-| `Price` | **Target** – listing price |
+| `Price` | **Target**: listing price |
 
-The dataset is not bundled. Place your copy at:
-
-```
-data/quikr_car.csv
-```
+The dataset is not bundled. Place your copy at `data/quikr_car.csv`.
 
 ## 🧹 Data cleaning
 
-The raw data is messy. These problems were found and fixed:
-
-- `year` contained non-year text such as `sale`, `TOUR`, `150k` → kept numeric years only and converted to `int`
-- `Price` contained `Ask For Price` and comma-formatted numbers (`4,25,000`) → removed those rows and converted to `int`
-- `kms_driven` contained the suffix `kms`, commas, and a stray `Petrol` value → extracted the number and converted to `int`
+- `year` contained non-year text such as `sale` or `TOUR` → kept numeric years only, converted to `int`
+- `Price` contained `Ask For Price` and comma-formatted numbers (`4,25,000`) → removed those rows, converted to `int`
+- `kms_driven` contained the suffix `kms`, commas and a stray `Petrol` value → extracted the number, converted to `int`
 - `fuel_type` had missing values → dropped those rows
 - `name` was too specific → kept the first 3 words
 - One extreme price outlier (above 6,000,000) → removed
@@ -42,20 +37,23 @@ The raw data is messy. These problems were found and fixed:
 ## 🤖 Modeling
 
 - Features: `name`, `company`, `year`, `kms_driven`, `fuel_type`
-- Preprocessing: `OneHotEncoder` for categorical columns inside a `ColumnTransformer`
-- Everything is wrapped in a scikit-learn `Pipeline`, so the encoder is fitted only on training data
-- Train/test split: 80/20 with a fixed `random_state`
-- Models compared: Linear Regression and Random Forest
-- Metrics: R² and MAE, plus 5-fold cross-validation
+- Preprocessing: `OneHotEncoder(handle_unknown="ignore")` for categorical columns inside a `ColumnTransformer`
+- Everything is wrapped in a scikit-learn `Pipeline`, so the encoder is fitted on training data only
+- Baseline model: Linear Regression
+- Next: Random Forest, cross-validation and MAE
 
 ## 📈 Results
 
-| Model | R² (test) | MAE (test) | R² (CV mean) |
-|---|---|---|---|
-| Linear Regression | _TBD_ | _TBD_ | _TBD_ |
-| Random Forest | _TBD_ | _TBD_ | _TBD_ |
+| Model | R² | Notes |
+|---|---|---|
+| Linear Regression (baseline) | ≈ 0.64 | Mean of 10 random train/test splits; single splits ranged from 0.50 to 0.72 |
+| Random Forest | _TBD_ | Coming soon |
 
-_Fill in the numbers from the comparison table in the notebook._
+### What I learned so far
+
+- Rare car names are often missing from the training split, so the encoder must ignore unknown categories.
+- A single train/test split is unstable on a dataset this small, so cross-validation is needed for a trustworthy score.
+- Linear Regression sometimes predicts negative prices, which motivates trying a tree-based model.
 
 ## 🗂️ Project structure
 
@@ -82,7 +80,7 @@ pip install -r requirements.txt
 jupyter notebook notebooks/quikr_car.ipynb
 ```
 
-Then put `quikr_car.csv` into the `data/` folder and run all cells.
+Put `quikr_car.csv` into the `data/` folder, then run all cells.
 
 ## 🗺️ Progress
 
@@ -94,13 +92,6 @@ Then put `quikr_car.csv` into the `data/` folder and run all cells.
 - [ ] Model comparison and cross-validation
 - [ ] Model export
 
-## 🔮 Ideas for next steps
-
-- Visualize price by company, year, mileage and fuel type
-- Tune Random Forest hyperparameters
-- Try gradient boosting models
-- Export the final pipeline with `joblib` and add a small prediction script in `src/`
-
 ## 👤 Author
 
-**Shadmehr** – [@SirShadmehr](https://github.com/SirShadmehr)
+**Shadmehr** · [@SirShadmehr](https://github.com/SirShadmehr)
