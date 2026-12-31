@@ -169,7 +169,7 @@ def train_model(
 def load_model(model_path: str | Path = "models/car_price_pipeline.joblib") -> Pipeline:
     path = Path(model_path)
     if not path.exists():
-        raise FileNotFoundError(f"Model not found at {path}. Train it first with quikr-car-train.")
+        raise FileNotFoundError(f"Model not found at {path}. Train it first with quikr-car train.")
     return joblib.load(path)
 
 
