@@ -106,6 +106,8 @@ def train_model(
     """Select using training-only CV, evaluate the untouched holdout once, save model."""
     if not 0.1 <= test_size <= 0.4:
         raise ValueError("test_size must be between 0.1 and 0.4")
+    if cv_splits < 2:
+        raise ValueError("cv_splits must be at least 2")
     raw = pd.read_csv(csv_path)
     data, cleaning = clean_data(raw)
     X, y = data[FEATURES], data[TARGET]
@@ -144,7 +146,7 @@ def train_model(
     predictions = best_pipeline.predict(X_test)
     metrics = {
         "selected_model": best_name,
-        "selection_metric": "lowest mean 5-fold training CV MAE",
+        "selection_metric": f"lowest mean {cv_splits}-fold training CV MAE",
         "cv_results": comparison,
         "test_metrics": {
             "mae": float(mean_absolute_error(y_test, predictions)),
