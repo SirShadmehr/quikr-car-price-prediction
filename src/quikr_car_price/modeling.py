@@ -30,7 +30,7 @@ def _parse_number(value: Any) -> float:
     if pd.isna(value):
         return np.nan
     text = str(value).strip().replace(",", "")
-    match = re.search(r"-?\\d+(?:\\.\\d+)?", text)
+    match = re.search(r"-?\d+(?:\.\d+)?", text)
     return float(match.group()) if match else np.nan
 
 
