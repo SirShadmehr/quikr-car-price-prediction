@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from quikr_car_price.modeling import clean_data, predict_price, _build_pipeline
+from quikr_car_price.modeling import clean_data, predict_price, train_model, _build_pipeline
 from sklearn.linear_model import Ridge
 
 
@@ -56,3 +56,15 @@ def test_pipeline_can_predict_unseen_categories():
     })
     assert prediction.shape == (1,)
     assert np.isfinite(prediction[0])
+
+
+def test_training_writes_model_and_holdout_metrics(tmp_path):
+    csv_path = tmp_path / "cars.csv"
+    sample_data(60).to_csv(csv_path, index=False)
+    output_dir = tmp_path / "artifacts"
+    metrics = train_model(csv_path, output_dir=output_dir, cv_splits=3)
+    assert metrics["selected_model"] in {"Ridge", "RandomForest", "ExtraTrees"}
+    assert set(metrics["test_metrics"]) == {"mae", "rmse", "r2"}
+    assert (output_dir / "car_price_pipeline.joblib").exists()
+    assert (output_dir / "metrics.json").exists()
+    assert (output_dir / "test_predictions.csv").exists()
