@@ -1,97 +1,69 @@
-# 🚗 Quikr Car Price Prediction
+# Quikr Used-Car Price Prediction
 
-![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-ML-F7931E?logo=scikitlearn&logoColor=white)
-![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-150458?logo=pandas&logoColor=white)
-![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-F37626?logo=jupyter&logoColor=white)
-![Status](https://img.shields.io/badge/Status-In%20Progress-yellow)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-Pipeline-F7931E)
+![CI](https://github.com/SirShadmehr/quikr-car-price-prediction/actions/workflows/ci.yml/badge.svg)
 
-A regression project that estimates the **price of a used car** from Quikr listing features. It follows a complete machine-learning workflow: data quality checks, cleaning, outlier handling, preprocessing with a scikit-learn pipeline, model comparison and evaluation.
+An end-to-end regression project for estimating used-car listing prices from Quikr-style listings. It is organized as an installable Python package with reproducible training, leakage-safe model selection, automated tests, and a command-line interface.
 
-> 🛠️ Built step by step, with one small improvement per day.
+> **Data note:** the original CSV is not committed. Real-data results are produced only when you supply the dataset locally. CI uses synthetic fixtures and does not claim real-world model performance.
 
-## 📊 Dataset
+## Dataset
 
-Used-car listings from Quikr: **892 raw rows, 6 columns**. After cleaning, **815 rows** remain.
+Put the original CSV at `data/quikr_car.csv`. Expected columns: `name`, `company`, `year`, `Price`, `kms_driven`, and `fuel_type`. The cleaner parses Indian comma grouping (e.g. `4,25,000`), kilometre suffixes, and rejects non-numeric listing text such as `Ask For Price` or malformed years. It reports removed rows and does not silently discard valid high-price listings with an arbitrary target cutoff.
 
-| Column | Description |
-|---|---|
-| `name` | Car model name (shortened to the first 3 words) |
-| `company` | Manufacturer |
-| `year` | Year of manufacture |
-| `kms_driven` | Distance driven in kilometres |
-| `fuel_type` | Petrol, Diesel or LPG |
-| `Price` | **Target**: listing price |
+## Leakage-safe methodology
 
-The dataset is not bundled. Place your copy at `data/quikr_car.csv`.
+1. Clean and validate listings.
+2. Split once into training and final holdout test partitions.
+3. Fit imputation, scaling, and one-hot encoding inside each estimator pipeline.
+4. Compare Ridge, Random Forest, and Extra Trees using 5-fold shuffled CV on training data only, selecting the lowest mean MAE.
+5. Refit the selected pipeline on the full training partition.
+6. Evaluate the untouched holdout test set once; report MAE, RMSE, and R².
 
-## 🧹 Data cleaning
+The test set is never used to select a model, tune hyperparameters, or choose a random seed. Unknown categories at inference are supported by the encoder.
 
-- `year` contained non-year text such as `sale` or `TOUR` → kept numeric years only, converted to `int`
-- `Price` contained `Ask For Price` and comma-formatted numbers (`4,25,000`) → removed those rows, converted to `int`
-- `kms_driven` contained the suffix `kms`, commas and a stray `Petrol` value → extracted the number, converted to `int`
-- `fuel_type` had missing values → dropped those rows
-- `name` was too specific → kept the first 3 words
-- One extreme price outlier (above 6,000,000) → removed
+## Setup
 
-## 🤖 Modeling
-
-- Features: `name`, `company`, `year`, `kms_driven`, `fuel_type`
-- Preprocessing: `OneHotEncoder(handle_unknown="ignore")` for categorical columns inside a `ColumnTransformer`
-- Everything is wrapped in a scikit-learn `Pipeline`, so the encoder is fitted on training data only
-- Baseline model: Linear Regression
-- Next: Random Forest, cross-validation and MAE
-
-## 📈 Results
-
-| Model | R² | Notes |
-|---|---|---|
-| Linear Regression (baseline) | ≈ 0.64 | Mean of 10 random train/test splits; single splits ranged from 0.50 to 0.72 |
-| Random Forest | _TBD_ | Coming soon |
-
-### What I learned so far
-
-- Rare car names are often missing from the training split, so the encoder must ignore unknown categories.
-- A single train/test split is unstable on a dataset this small, so cross-validation is needed for a trustworthy score.
-- Linear Regression sometimes predicts negative prices, which motivates trying a tree-based model.
-
-## 🗂️ Project structure
-
-```
-quikr-car-price-prediction/
-├── data/                  # Place the input CSV here (not committed)
-├── models/                # Exported model artifacts (not committed)
-├── notebooks/
-│   └── quikr_car.ipynb
-├── reports/
-│   └── figures/           # Saved charts and evaluation visuals
-├── src/                   # Reusable project code
-├── .gitignore
-├── README.md
-└── requirements.txt
-```
-
-## 🚀 Getting started
+Python 3.10+:
 
 ```bash
 git clone https://github.com/SirShadmehr/quikr-car-price-prediction.git
 cd quikr-car-price-prediction
-pip install -r requirements.txt
-jupyter notebook notebooks/quikr_car.ipynb
+python -m venv .venv
+# macOS/Linux: source .venv/bin/activate
+# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+pip install -e ".[dev]"
 ```
 
-Put `quikr_car.csv` into the `data/` folder, then run all cells.
+Copy your CSV to `data/quikr_car.csv` and train:
 
-## 🗺️ Progress
+```bash
+quikr-car train --data data/quikr_car.csv --output-dir models
+```
 
-- [x] Data loading and quality checks
-- [x] Data cleaning
-- [x] Outlier analysis
-- [ ] Exploratory analysis and figures
-- [x] Preprocessing and baseline model
-- [ ] Model comparison and cross-validation
-- [ ] Model export
+Generated artifacts: `models/car_price_pipeline.joblib`, `models/metrics.json`, and `models/test_predictions.csv`.
 
-## 👤 Author
+Example inference:
+
+```bash
+quikr-car predict --name "Maruti Suzuki Swift" --company Maruti --year 2019 --kms-driven 45000 --fuel-type Petrol
+```
+
+The estimate uses the dataset's currency units (INR in the published Quikr dataset) and is not a guaranteed transaction price.
+
+## Tests
+
+```bash
+pytest -q
+```
+
+Synthetic tests cover parsing, invalid rows, duplicate removal, required columns, and inference with unseen categories. They allow CI to run without redistributing the source dataset.
+
+## Limitations
+
+The source dataset is small and may be old or geographically biased. Listing prices may differ from final sale prices. No real-data score is claimed until the original CSV is supplied and training is run.
+
+## Author
 
 **Shadmehr** · [@SirShadmehr](https://github.com/SirShadmehr)
