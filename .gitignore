@@ -1,8 +1,13 @@
 __pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
 .ipynb_checkpoints/
 
-# data and model files stay local
 data/*
 !data/.gitkeep
 models/*
 !models/.gitkeep
+reports/*
+!reports/figures/.gitkeep
